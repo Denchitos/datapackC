@@ -1,0 +1,24 @@
+import stdlib
+
+namespace main
+
+def main()
+{
+    let it : std:item = { { {} } , "minecraft:emerald" , 10 }
+
+    let c : std:rawjson/colored = { "RED_TEXT","red" }
+
+    it.name.put_str("AAA")
+    
+    it.name.put_nbt(c)
+    
+    it.name.put_str(" Emeralds []")
+
+    it.name.put_colored(c)
+
+    it.give()
+
+    let me = @s
+
+    it.name.chat(me)
+}

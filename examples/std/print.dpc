@@ -1,0 +1,21 @@
+namespace std:print
+
+inline nbt( data : $ nbt )
+{
+    raw tellraw @a { %(,,data,0)% : %(text,,data,1)%,nbt:%(text,,data,2)%, interpret:false }
+}
+
+inline score( a : $ score  )
+{
+    raw tellraw @a { score : { name : %(text,,a,0)% , objective : %(text,,a,1)% } }
+}
+
+inline string( data : $ string  )
+{
+    raw tellraw @a { %(,,data,0)% : %(text,,data,1)%,nbt:%(text,,data,2)%, interpret:true }
+}
+
+inline int( data : $ int  )
+{
+    raw tellraw @a { %(,,data,0)% : %(text,,data,1)%,nbt:%(text,,data,2)%, interpret:true }
+}
