@@ -1,0 +1,78 @@
+namespace main
+
+import std/rawjson
+import std/print
+
+objective auto
+
+storage x
+{
+    let a : string
+    let b : string
+
+    objective meta
+}
+
+def main()
+{
+    let test : x = { "A","B" }
+    let str = "Hello World!"
+    let out : std:rawjson = { { } }
+    out.put_str(str)
+    out.put_str("Denis")
+    let a = 5
+    out.put_score(a)
+    let z : nbt[] = { test,test }
+    out.put_nbt(str)
+    out.put_str(" ")
+    out.put_nbt(test)
+    let me = @s
+    out.chat(me)
+    out.actionbar(me)
+    out.clear()
+    out.put_str("NEW TEXT")
+    out.title(me)
+}
+
+def main2()
+{
+}
+
+def list(n : string[] ) -> score
+{
+    let c : string[] = {"ca","cb","cc","cd"}
+    while ( n.len() > 0 )
+    {
+        std:print/nbt(n[0])
+        n.remove(0)
+        if ( n.len() == 1 )
+        {
+            while ( c.len() > 0 )
+            {
+                std:print/nbt(c[0])
+                c.remove(0)
+                if ( c.len() == 1 )
+                {
+                    return 5
+                } 
+            }
+            return 10
+        }
+    }
+    return 0
+}
+
+def goog() -> string[]
+{
+    return {"a","b","c"}
+}
+
+def listwrap()
+{
+    let n : string[] = {"a","b","c","d"}
+    std:print/score(list(n)) #chat -> 5
+    n = {"x"}
+    let chc : string = goog()[0]
+    std:print/score(list(n)) #chat -> 0
+
+}
