@@ -380,10 +380,10 @@ public:
         return true;
     }
 
-    bool registerObjective(const std::string& name)
+    bool registerObjective(const std::string& mangled_name,const std::string& only_identifier)
     {
-        if ( registered_objectives.contains(name) ) return false;
-        registered_objectives[name] = currentNamespace.toDotPath()+'.'+name;
+        if ( registered_objectives.contains(mangled_name) ) return false;
+        registered_objectives[mangled_name] = currentNamespace.toDotPath()+'.'+only_identifier;
         return true;
     }
 

@@ -149,6 +149,11 @@ void CallTreeBuilder::memAccessStruct(tree::Variable* var,Type& current_type,siz
     else if ( current_type == Type::selector || current_type == Type::rawSelector )
     {
         current_type = Type::score;
+
+        auto& obj_name = var->token;
+
+        resolveName(fileCtx.get(),currentNamespace,obj_name,FileCompilationContext::hasObjective);
+
         i++;
     }
     else
