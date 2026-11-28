@@ -58,4 +58,17 @@ public:
     {
         isAlwaysReturn = true;
     }
+
+    void visit(tree::StorageDecl* storDecl )
+    {
+        for ( auto& node : storDecl->ast->functions )
+        {
+            node->accept(this);
+        }
+
+        for ( auto& node : storDecl->ast->storages )
+        {
+            node->accept(this);
+        }
+    }
 };

@@ -243,9 +243,17 @@ tree::NodePtr Parser::parseStorageDecl()
 
 tree::FunctionPtr Parser::parseFunction( bool can_have_return )
 {
+    bool is_static = false;
+    if (match(Token{"static",Token::Word}))
+    {
+        is_static = true;
+    }
+
     if (!expect(Token::Word,"Expected a WORD as a function name")) return nullptr;
     
     auto function = std::make_unique<tree::Function>(look(-1));
+    
+    function->is_static = is_static;
     
     match(Token::EL);
     

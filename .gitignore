@@ -1,6 +1,7 @@
 datapack/
 .vscode/
 /text.test
+src/combined.txt
 /other
 build/
 /build.bat
