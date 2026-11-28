@@ -69,8 +69,13 @@ void Parser::parseScopeItem(std::unique_ptr<AST>& file_ast, bool isGlobal)
     {
         auto osv = std::make_unique<tree::OutScopeVar>(look());
         next();
+
+        if (match(Token{"static",Token::Word}))
+        {
+            osv->is_static = true;
+        }
         bool req_init = false;
-        if ( isGlobal ) req_init = true;
+        if ( isGlobal || osv->is_static ) req_init = true;
         osv->var_decl = parseVarDecl(req_init);
         if ( isGlobal ) osv->is_static = true;
         emplace_back(file_ast->variables,std::move(osv));
@@ -696,6 +701,7 @@ bool Parser::varDeclPanic()
 tree::VarDeclPtr Parser::parseVarDecl(bool init_required)
 {
     //if (!expect(Token{"let",Token::Word},"Variable Declaration begins with \"let\" keyword")){ statementPanic();return nullptr;} 
+
     if (!compare(Token::Word))
     {
         statementPanic();
