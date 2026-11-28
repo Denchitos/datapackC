@@ -21,12 +21,17 @@ void ForwardStorageDeclaration::visit(tree::StorageDecl* storage_decl)
         inner->accept(this);
     }
 
+    for ( auto & inner : storage_decl->ast->objectives)
+    {
+        inner->accept(this);
+    }
+
     fileCtx->currentNamespace.pop();
 }
 
 void ForwardStorageDeclaration::visit(tree::Objective* obj)
 {
-    if ( !fileCtx->registerObjective(obj->name) )
+    if ( !fileCtx->registerObjective(fileCtx->currentNamespace.toMinecraftPath()+obj->name) )
         throw std::runtime_error(obj->getRowCol() + "  Redifinitaion of objective '"+obj->name+"'" );
 }
 

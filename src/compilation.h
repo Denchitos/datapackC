@@ -380,7 +380,6 @@ public:
         return true;
     }
 
-    /// GOT NOT MANGLED NAME
     bool registerObjective(const std::string& name)
     {
         if ( registered_objectives.contains(name) ) return false;
