@@ -231,6 +231,8 @@ void CallTreeBuilder::visit(tree::Call* call)
 
     bool is_inlined = false;
 
+    std::cout<<"Checking Name: "<<name<<"\n";
+
     if ( !name.contains(":") && !fileCtx->hasInlined(name) && !fileCtx->hasFunc(name) )
     {
         found = false;
@@ -276,6 +278,11 @@ void CallTreeBuilder::visit(tree::Call* call)
         }
     }
     
+    if ( found )
+    {
+        std::cout<<"Found!\n";
+    }
+
     if ( !found )
     {
         throw std::runtime_error( call->getRowCol() + " Unknown name to call: " + name);
