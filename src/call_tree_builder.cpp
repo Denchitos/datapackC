@@ -226,10 +226,57 @@ void CallTreeBuilder::memberAccessSelector(tree::RawSelector* call, Type& curren
 
 void CallTreeBuilder::visit(tree::Call* call)
 {
-    auto& name = call->getName();
-    bool is_function = fileCtx->hasFunc(name);
-    bool is_inlined = fileCtx->hasInlined(name);
-    if ( !is_function && !is_inlined )
+    auto& name = call->token;
+    bool found = true;
+
+    bool is_inlined = false;
+
+    if ( !name.contains(":") && !fileCtx->hasInlined(name) && !fileCtx->hasFunc(name) )
+    {
+        found = false;
+        auto nmsp = currentNamespace;
+        while ( true )
+        {
+            std::cout<<"\tChecking Name: "<<nmsp.toMinecraftPath() + name<<"\n";
+            if ( fileCtx->hasInlined( nmsp.toMinecraftPath() + name ) ){
+                is_inlined = true;
+                found = true;
+                break;
+            }
+            else if ( fileCtx->hasFunc( nmsp.toMinecraftPath() + name ) )
+            {
+                is_inlined = false;
+                found = true;
+                break;
+            }
+            else if ( nmsp.path.empty() )
+            {
+                found = false;
+                break;
+            }
+            nmsp.pop();
+        }
+        name = nmsp.toMinecraftPath() + name;
+    }
+    else
+    {
+        if ( fileCtx->hasInlined(name) )
+        {
+            is_inlined = true;
+            found = true;
+        }
+        else if ( fileCtx->hasFunc(name) )
+        {
+            is_inlined = false;
+            found = true;
+        }
+        else
+        {
+            found = false;
+        }
+    }
+    
+    if ( !found )
     {
         throw std::runtime_error( call->getRowCol() + " Unknown name to call: " + name);
     }
@@ -241,7 +288,7 @@ void CallTreeBuilder::visit(tree::Call* call)
             counted_type = Type::void_t;
             graph[current_function_name].insert(fileCtx->getInlinedDecl(name).minecraft_name);
         }
-            else if ( is_function ){
+        else {
             auto& fd =fileCtx->getFuncDecl(name); 
             
             if (fd.ret.has_value())
