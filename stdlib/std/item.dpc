@@ -1,0 +1,21 @@
+namespace std
+import rawjson
+
+storage item
+{
+    let name : rawjson
+    let id : string
+    let count : int
+
+    def _give( self : item )
+    {
+        raw summon minecraft:item ~ ~ ~ {Tags:[temp1],Item:{id:"minecraft:stone"}}
+        raw data modify entity @n[tag=temp1] Item set from %(,,self)%
+        raw data modify entity @n[tag=temp1] Item.components."minecraft:custom_name" set from %(,,self.name.arg)%
+    }
+
+    inline give(self : $ item)
+    {
+        self._give()
+    }
+}
