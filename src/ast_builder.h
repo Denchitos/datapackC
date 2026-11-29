@@ -15,7 +15,6 @@ class FilesASTBuilder : public EmptyVisitor
 {
     std::shared_ptr<Modules> built_files = nullptr;
     fs::path current_file;
-
     std::shared_ptr<Parser> parser;
     std::shared_ptr<Lexer> lexer;
 
@@ -96,12 +95,10 @@ public:
         
         if ( !read )
         {
-            std::cout<<"Здесь обнаружена ошибка!\n";
             std::cerr<<"\t"<<read.error();
             return false;
         }
-
-        auto& text = read.value(); 
+        auto& text = read.value();
         
         auto ast = makeAST(std::move(text),path);
 

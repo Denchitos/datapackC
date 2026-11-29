@@ -18,6 +18,7 @@ namespace System
             wchar_t BUFFER[_MAX_PATH];
             GetModuleFileNameW(nullptr,BUFFER,_MAX_PATH);
             exe_path = BUFFER;
+            exe_path = exe_path.parent_path();
             got_file = true;
         }
         return exe_path;

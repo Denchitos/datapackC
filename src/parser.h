@@ -21,7 +21,9 @@ namespace fs = std::filesystem;
 class Parser : public ParserBase<Token>
 {
     fs::path currentFile;
+    fs::path std_path;
 public:
+    Parser(const fs::path& std_path) : std_path(std_path) {}
     void setCurrentFile(const fs::path& file_name)
     {
         currentFile = file_name;

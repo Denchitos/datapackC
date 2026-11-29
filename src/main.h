@@ -160,7 +160,7 @@ public:
     int main()
     {
         auto lexer =        std::make_shared<Lexer>();
-        auto parser =       std::make_shared<Parser>();
+        auto parser =       std::make_shared<Parser>(settings.std_path);
         
         ast_builder = std::make_shared<FilesASTBuilder>(lexer,parser);
 

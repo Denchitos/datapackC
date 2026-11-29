@@ -104,6 +104,11 @@ tree::NodePtr Parser::parseImport()
         return nullptr;
     }
 
+    bool std = false;
+    if ( match(Token::At) ){
+        std::cout<<"[IMPORT FROM STDLIB]\n";
+        std=true;
+    }
     auto i = current()-1;
     std::string str_path;
     while ( !match(Token::EL) )
@@ -112,10 +117,11 @@ tree::NodePtr Parser::parseImport()
         next();
     }
 
-    fs::path specified_file = currentFile.parent_path()/str_path;
+    fs::path parent = std ? std_path : currentFile.parent_path();
+
+    fs::path specified_file = parent/str_path;
 
     specified_file = specified_file.lexically_normal();
-
     std::cout<<"[NEW IMPORT] "<<specified_file<<"\n";
 
     if ( !specified_file.has_extension() ) specified_file.replace_extension("dpc");
