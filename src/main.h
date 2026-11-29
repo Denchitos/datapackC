@@ -23,8 +23,8 @@
 
 struct Settings
 {
-    std::string target = "datapack";
-    std::string root_file = "src";
+    fs::path target = "datapack";
+    fs::path root_file = "src";
 };
 
 
@@ -56,6 +56,8 @@ public:
         }
 
         settings.root_file = argv[1];
+        if ( !settings.root_file.has_extension() )
+            settings.root_file.replace_extension("dpc");
 
         if ( argc==3 )
         {
@@ -344,7 +346,7 @@ private:
 
         for ( auto& file : compiler->compiled_functions )
         {
-            fs::path file_path(settings.target + "/data" +"/"+file.toPath());
+            fs::path file_path(settings.target / "data" / file.toPath());
 
             auto it = compiled_objects.find(file_path);
 

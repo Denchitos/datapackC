@@ -24,8 +24,7 @@ class Parser : public ParserBase<Token>
 public:
     void setCurrentFile(const fs::path& file_name)
     {
-        if ( file_name.is_absolute() ) currentFile = file_name;
-        else currentFile = fs::absolute(file_name);
+        currentFile = file_name;
     }
     Parser()
     {

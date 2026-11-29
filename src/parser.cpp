@@ -112,22 +112,19 @@ tree::NodePtr Parser::parseImport()
         next();
     }
 
-    fs::path specified_file = str_path;
+    fs::path specified_file = currentFile.parent_path()/str_path;
+
+    specified_file = specified_file.lexically_normal();
+
+    std::cout<<"[NEW IMPORT] "<<specified_file<<"\n";
 
     if ( !specified_file.has_extension() ) specified_file.replace_extension("dpc");
 
     auto imp = std::make_unique<tree::Import>(getToken(i));
 
-    if ( specified_file.is_absolute() )
-    {
-        imp->file_name = specified_file;
-    }
-    
-    else{
-        auto abs_name = currentFile.parent_path()/specified_file;
-        imp->file_name = fs::weakly_canonical(abs_name);
-    }
 
+    imp->file_name = specified_file;
+    
     return imp;
 }
 

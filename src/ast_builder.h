@@ -11,8 +11,6 @@
 #include"tree/import.h"
 #include"modules.h"
 #include"tree/namespace.h"
-
-
 class FilesASTBuilder : public EmptyVisitor
 {
     std::shared_ptr<Modules> built_files = nullptr;
@@ -83,25 +81,22 @@ public:
         return can;
     }
 
-    void pushCandidate(fs::path path)
+    void pushCandidate(const fs::path& path)
     {
-        if ( !path.is_absolute() ) path = fs::absolute(path);
-
         if ( built_files->contains(path) ) return;
 
         build_candidates.push(path);
     }
 
-    bool buildFile(fs::path path)
+    bool buildFile(const fs::path& path)
     {
-        if ( !path.is_absolute() ) path = fs::absolute(path);
-
-        if ( built_files->contains(path) ) return false;
+        if ( built_files->contains(path) ) return true;
 
         auto read = readFile(path);
         
         if ( !read )
         {
+            std::cout<<"Здесь обнаружена ошибка!\n";
             std::cerr<<"\t"<<read.error();
             return false;
         }
