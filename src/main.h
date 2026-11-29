@@ -11,7 +11,12 @@
 #include"return_checker.h"
 #include"call_tree_builder.h"
 #include"ast_builder.h"
-#include<algorithm>
+#include<string_view>
+#include"system.h"
+
+
+const int HELP_ARGS_W = 16;
+const int HELP_KEY_W = 8; 
 
 //const auto Error = "[ERROR]";
 
@@ -25,14 +30,20 @@ struct Settings
 {
     fs::path target = "datapack";
     fs::path root_file = "src";
+    fs::path std_path = System::getExecutablePath()/"stdlib";
 };
 
 
 class ArgumentParser
 {
+    const int argc;
+    const char* const* const argv;
+
     Settings settings;
     std::string cerr;
+
 public:
+    ArgumentParser(int argc,char** argv): argc(argc),argv(argv) {}
 
     std::expected<Settings,std::string> getRet()
     {
@@ -42,29 +53,81 @@ public:
             return std::unexpected(cerr);
     }
 
-    std::expected<Settings,std::string> parse(int argc, char** argv)
+    std::expected<Settings,std::string> parse()
     {
-        if ( (argc != 2 && argc !=3) )
+        if ( argc==1 )
         {
-            fs::path path(argv[0]);
-            auto program_file = fs::relative(path).generic_string(); 
-            cerr.append("How to use:\n");
-            cerr.append(program_file +" <source>\n");
-            cerr.append(program_file +" <source> <target directory>\n");
-
-            return getRet();
+            print_help();
+            return std::unexpected("");
         }
 
-        settings.root_file = argv[1];
-        if ( !settings.root_file.has_extension() )
-            settings.root_file.replace_extension("dpc");
+        bool get_source = false;
 
-        if ( argc==3 )
+        int i = 1;
+        while ( i<argc )
         {
-            settings.target = argv[2];
+            std::string_view word = argv[i];
+
+            if ( word == "-c" )
+            {
+                i++;
+                get_source = true;
+                settings.root_file = argv[i];
+                if ( !settings.root_file.has_extension() )
+                    settings.root_file.replace_extension("dpc");
+            }
+            else if ( word == "-o" )
+            {
+                i++;
+                settings.target = argv[i];
+            }
+            else if ( word == "-h")
+            {
+                print_help();
+                return std::unexpected("");
+            }
+            else if ( word == "-std" )
+            {
+                i++;
+                settings.std_path = argv[i];
+            }
+            else
+            {
+                cerr.append("Unexpected command:\t");
+                cerr.append(argv[i]);
+                cerr.append("\n");
+                print_help();
+                return getRet();
+            }
+            i++;
         }
+
+        if ( !get_source )
+        {
+            cerr.append("Not got file to compile");
+        }
+
         return getRet();
     };
+
+    void print_help()
+    {
+        std::cout<<Info("How To use?\n");
+        // std::cout<<"\t"<<std::left<<std::setw(HELP_COMMAND_WIDTH)<<"\t-c <file>"<<" set source-code file\n";
+        // std::cout<<"\t"<<std::left<<std::setw(HELP_COMMAND_WIDTH)<<"\t-o <folder>"<<" set output directory\n";
+        // std::cout<<"\t"<<std::left<<std::setw(HELP_COMMAND_WIDTH)<<"\t-h <file>"<<" print commands\n";
+        // std::cout<<"\t"<<std::left<<std::setw(HELP_COMMAND_WIDTH)<<"\t-std <folder>"<<" set stdlib path\n";
+        print_command("c","<file>","set source file");
+        print_command("o","<file>","set output directory");
+        print_command("h","","print command list");
+        print_command("std","<file>","set stdlib path");
+    }
+    void print_command(std::string_view key,std::string_view args,std::string_view desc)
+    {
+        std::cout<<"\t-"<<std::left<<std::setw(HELP_KEY_W)<<key
+                       <<std::left<<std::setw(HELP_ARGS_W)<<args
+                       <<desc<<"\n";
+    }
 };
 
 inline int BAD_ARGS = 1;
@@ -86,27 +149,20 @@ struct Object
 
 class Program
 {
-    Settings settings;;
+    Settings settings;
     int res = 0;
     std::shared_ptr<Modules> modules = nullptr;
     std::shared_ptr<FilesASTBuilder> ast_builder = nullptr;
 
     std::unordered_map<fs::path,Object> compiled_objects;
 public:
-    int main(int argc,char** argv)
+    Program( Settings&& settings ) : settings(std::move(settings)) {}
+    int main()
     {
-        auto arg_parser =   std::make_unique<ArgumentParser>();
         auto lexer =        std::make_shared<Lexer>();
         auto parser =       std::make_shared<Parser>();
         
         ast_builder = std::make_shared<FilesASTBuilder>(lexer,parser);
-
-        auto args = arg_parser->parse(argc,argv);
-        if ( !args ){
-            std::cerr<<args.error();
-            return BAD_ARGS;
-        }
-        settings = *args;
 
         if (!buildStage()) return getRet();
 
