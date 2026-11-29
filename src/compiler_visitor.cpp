@@ -24,13 +24,7 @@ CompilerVisitor::CompilerVisitor(std::shared_ptr<FileCompilationContext> ctx,std
 
 }
 
-static std::string getRowCol( tree::Node* node ) 
-{
-    return "[ " + std::to_string(node->getRow()) + " , " + std::to_string(node->getColumn()) + " ]";
-} 
-
 //RETURN LAST TWO OPERANDS [ PRE-LAST , LAST ] AND REMOVES IT FROM STACK
-
 std::pair<Value,Value> CompilerVisitor::getTwoOperands()
 {   
     if ( op_stack.size() < 2 ) throw std::runtime_error("op_stack has less than 2 elements when called getTwoOperands()");
@@ -122,7 +116,7 @@ void CompilerVisitor::visit(tree::VarDecl* vardecl)
 
         try { codeGen->genBinaryOperator("=",lhs,rhs); }
         catch( std::exception& e ) {
-            throw std::runtime_error( getRowCol(vardecl) + e.what() );
+            throw std::runtime_error( vardecl->getRowCol() + e.what() );
         }
     }
 }
@@ -175,7 +169,7 @@ void CompilerVisitor::visit(tree::MemberAccess* mem)
             if ( auto var = exprCast<tree::Variable>( members[i].get() ) ) genStructMemberAccess(var,value,i);
             else if ( auto call = exprCast<tree::Call>( members[i].get() ) ) genCallMemberAccess(call,value,i);
             else if ( auto call = exprCast<tree::RawSelector>( members[i].get() ) ) genSelectorMemberAccess(call,value,i);
-            else throw std::runtime_error(getRowCol(mem->members[i].get()) +" Unexpected Situation in member access");
+            else throw std::runtime_error(mem->members[i].get()->getRowCol() +" Unexpected Situation in member access");
         }
         catch( std::exception& e)
         {
@@ -203,7 +197,7 @@ void CompilerVisitor::genStructMemberAccess(tree::Variable* var,Value& value,siz
         }
         catch( std::exception& e )
         {
-            throw std::runtime_error( getRowCol(var) + e.what() );
+            throw std::runtime_error( var->getRowCol() + e.what() );
         }
         i++;
     }
@@ -211,11 +205,11 @@ void CompilerVisitor::genStructMemberAccess(tree::Variable* var,Value& value,siz
     {
         auto& field = var->getName();
         i++;
-        if ( Type::isBuiltinType(value.type) ) throw std::runtime_error(  getRowCol(var) + " Builtin type " + fileCtx->typeToStr(value.type) + " has no field '"+field + "'" );
-        if ( !fileCtx->hasStorage(value.type) ) throw std::runtime_error(getRowCol(var) + " Unknown storage '"+fileCtx->typeToStr(value.type)+"'" );
+        if ( Type::isBuiltinType(value.type) ) throw std::runtime_error( var->getRowCol()  + " Builtin type " + fileCtx->typeToStr(value.type) + " has no field '"+field + "'" );
+        if ( !fileCtx->hasStorage(value.type) ) throw std::runtime_error(var->getRowCol() + " Unknown storage '"+fileCtx->typeToStr(value.type)+"'" );
         auto& fields = fileCtx->getStorageDecl(value.type).fields;
         auto it = fields.find(field);
-        if ( it == fields.end() ) throw std::runtime_error(getRowCol(var) + " Unknown member '"+ field + "' of storage '"+ fileCtx->typeToStr(value.type) +"'");
+        if ( it == fields.end() ) throw std::runtime_error(var->getRowCol()  + " Unknown member '"+ field + "' of storage '"+ fileCtx->typeToStr(value.type) +"'");
 
         value.value.back().append(".").append(field);
         value.type = it->second;
@@ -257,7 +251,7 @@ void CompilerVisitor::genCallMemberAccess(tree::Call* call, Value& value,size_t 
             for ( auto& arg : call->call_args ){ arg->accept(this) ; call_args.emplace_back(getTopOperand()) ; }
             emitCallInlined(call_args,method_decl);
         }
-        else throw std::runtime_error( getRowCol(call) +" Unknown member function '" + call->getName() +"'");
+        else throw std::runtime_error( call->getRowCol() +" Unknown member function '" + call->getName() +"'");
     }
 }
 
@@ -266,11 +260,11 @@ void CompilerVisitor::genListMemberAccess(tree::Call* call, Value& value,size_t 
     if ( call->getName() == "operator[]" )
     {
         auto len = call->call_args.size();
-        if ( len != 1 ) throw std::runtime_error(getRowCol(call) + " index access for builtin list has only one number literal argument, but got " + std::to_string(len) );
+        if ( len != 1 ) throw std::runtime_error(call->getRowCol() + " index access for builtin list has only one number literal argument, but got " + std::to_string(len) );
 
         call->call_args[0]->accept(this);
         auto val = getTopOperand();
-        if ( val.type != Type::numberLiteral ) throw std::runtime_error(getRowCol(call) + " index access for builtin list requires one number literal argument, but got " + fileCtx->typeToStr(val.type) );
+        if ( val.type != Type::numberLiteral ) throw std::runtime_error(call->getRowCol()+ " index access for builtin list requires one number literal argument, but got " + fileCtx->typeToStr(val.type) );
 
         value.value.back().append("[").append(std::to_string(std::stoi(val.to_string()))).append("]");
         value.type = value.type.getListDown();
@@ -278,7 +272,7 @@ void CompilerVisitor::genListMemberAccess(tree::Call* call, Value& value,size_t 
     else if ( call->getName() == "len" )
     {
         auto len = call->call_args.size();
-        if ( len != 0 ) throw std::runtime_error(getRowCol(call) + " list builtin member function len() hasn't any arguments, but got " + std::to_string(len) );
+        if ( len != 0 ) throw std::runtime_error(call->getRowCol() + " list builtin member function len() hasn't any arguments, but got " + std::to_string(len) );
         auto tmp = fileCtx->getTempScoreVar();
         fileCtx->println( "execute store result score "+tmp[0] + " " + tmp[1] + " run data get " + value.to_string() );
         value.value = tmp; value.type = Type::score;
@@ -286,7 +280,7 @@ void CompilerVisitor::genListMemberAccess(tree::Call* call, Value& value,size_t 
     else if ( call->getName() == "append" )
     {
         auto len = call->call_args.size();
-        if ( len != 1 ) throw std::runtime_error(getRowCol(call) + " list builtin member function append() has one argument, but got " + std::to_string(len) );
+        if ( len != 1 ) throw std::runtime_error(call->getRowCol() + " list builtin member function append() has one argument, but got " + std::to_string(len) );
 
         call->call_args[0]->accept(this);
         auto item = getTopOperand();
@@ -311,7 +305,7 @@ void CompilerVisitor::genListMemberAccess(tree::Call* call, Value& value,size_t 
     else if ( call->getName() == "prepend" )
     {
         auto len = call->call_args.size();
-        if ( len != 1 ) throw std::runtime_error(getRowCol(call) + " list builtin member function prepend() has one argument, but got " + std::to_string(len) );
+        if ( len != 1 ) throw std::runtime_error(call->getRowCol() + " list builtin member function prepend() has one argument, but got " + std::to_string(len) );
 
         call->call_args[0]->accept(this);
         auto item = getTopOperand();
@@ -324,7 +318,7 @@ void CompilerVisitor::genListMemberAccess(tree::Call* call, Value& value,size_t 
             }
             catch (std::exception& e)
             {
-                throw std::runtime_error(getRowCol(call) + " list builtin member function prepend("+fileCtx->typeToStr(expected_type)+") got argument with type " + fileCtx->typeToStr(item.type)+"\n\t"+e.what());
+                throw std::runtime_error(call->getRowCol() + " list builtin member function prepend("+fileCtx->typeToStr(expected_type)+") got argument with type " + fileCtx->typeToStr(item.type)+"\n\t"+e.what());
             }
         }
         fileCtx->println( "data modify "+value.to_string()+" prepend from "+ item.to_string() );
@@ -332,10 +326,10 @@ void CompilerVisitor::genListMemberAccess(tree::Call* call, Value& value,size_t 
     else if ( call->getName() == "insert" )
     {
         auto len = call->call_args.size();
-        if ( len != 2 ) throw std::runtime_error(getRowCol(call) + " list builtin member function insert(numberLiteral,item) has two argument, but got " + std::to_string(len) );
+        if ( len != 2 ) throw std::runtime_error(call->getRowCol() + " list builtin member function insert(numberLiteral,item) has two argument, but got " + std::to_string(len) );
         call->call_args[0]->accept(this);
         auto idx = getTopOperand();
-        if ( idx.type != Type::numberLiteral ) throw std::runtime_error(getRowCol(call) + " list builtin member function insert(numberLiteral,item): first argument must be a numberLiteral,but got " + fileCtx->typeToStr(idx.type) );
+        if ( idx.type != Type::numberLiteral ) throw std::runtime_error(call->getRowCol() + " list builtin member function insert(numberLiteral,item): first argument must be a numberLiteral,but got " + fileCtx->typeToStr(idx.type) );
         call->call_args[1]->accept(this);
         auto item = getTopOperand();
         auto expected_type = value.type.getListDown();
@@ -347,7 +341,7 @@ void CompilerVisitor::genListMemberAccess(tree::Call* call, Value& value,size_t 
             }
             catch (std::exception& e)
             {
-                throw std::runtime_error(getRowCol(call) + " list builtin member function insert(numberLiteral,"+fileCtx->typeToStr(expected_type)+") got second argument with type " + fileCtx->typeToStr(item.type)+"\n\t"+e.what());
+                throw std::runtime_error(call->getRowCol() + " list builtin member function insert(numberLiteral,"+fileCtx->typeToStr(expected_type)+") got second argument with type " + fileCtx->typeToStr(item.type)+"\n\t"+e.what());
             }
         }
         fileCtx->println( "data modify "+value.to_string()+" insert "+idx.to_string()+" from "+ item.to_string() );
@@ -355,13 +349,13 @@ void CompilerVisitor::genListMemberAccess(tree::Call* call, Value& value,size_t 
     else if ( call->getName() == "remove" )
     {
         auto len = call->call_args.size();
-        if ( len != 1 ) throw std::runtime_error(getRowCol(call) + " list builtin member function remove(numberLiteral,item) has one argument, but got " + std::to_string(len) );
+        if ( len != 1 ) throw std::runtime_error(call->getRowCol() + " list builtin member function remove(numberLiteral,item) has one argument, but got " + std::to_string(len) );
         call->call_args[0]->accept(this);
         auto idx = getTopOperand();
-        if ( idx.type != Type::numberLiteral ) throw std::runtime_error(getRowCol(call) + " list builtin member function insert(numberLiteral,item): first argument must be a numberLiteral,but got " + fileCtx->typeToStr(idx.type) );
+        if ( idx.type != Type::numberLiteral ) throw std::runtime_error(call->getRowCol() + " list builtin member function insert(numberLiteral,item): first argument must be a numberLiteral,but got " + fileCtx->typeToStr(idx.type) );
         fileCtx->println( "data remove "+value.to_string()+"["+idx.to_string()+"]");
     }
-    else throw std::runtime_error(getRowCol(call) + " unknown member function '" + call->getName() + "' for builtin type " + fileCtx->typeToStr(value.type) );
+    else throw std::runtime_error(call->getRowCol() + " unknown member function '" + call->getName() + "' for builtin type " + fileCtx->typeToStr(value.type) );
 }
 
 void CompilerVisitor::genSelectorMemberAccess(tree::RawSelector* call, Value& value,size_t &i)
@@ -378,7 +372,7 @@ void CompilerVisitor::visit(tree::Variable* var)
     try {op_stack.emplace(fileCtx->getSymbol(n).value,fileCtx->getSymbol(n).type,n); }
     catch( std::exception& e )
     {
-        throw std::runtime_error( getRowCol(var) + e.what() );
+        throw std::runtime_error( var->getRowCol() + e.what() );
     }
 }
 
@@ -417,7 +411,7 @@ void CompilerVisitor::visit(tree::BinaryOperator* binop)
     }
     catch( std::exception& e )
     {
-        throw std::runtime_error( getRowCol(binop) + e.what() );
+        throw std::runtime_error( binop->getRowCol() + e.what() );
     }
 }
 
@@ -431,7 +425,7 @@ void CompilerVisitor::visit(tree::UnaryOperator* unop)
     }
     catch( std::exception& e )
     {
-        throw std::runtime_error( getRowCol(unop) + e.what() );
+        throw std::runtime_error( unop->getRowCol() + e.what() );
     }
 }
 
@@ -442,7 +436,7 @@ void CompilerVisitor::visit(tree::Objective* obj)
     }
     catch(std::exception& e)
     {
-        throw std::runtime_error(getRowCol(obj) + " " + e.what());
+        throw std::runtime_error(obj->getRowCol() + " " + e.what());
     }
 }   
 
@@ -717,7 +711,7 @@ void CompilerVisitor::visit(tree::Call* call)
     bool is_inlined = fileCtx->hasInlined(name);
     if ( !is_function && !is_inlined )
     {
-        throw std::runtime_error( getRowCol(call) + " Unknown name to call :" + name);
+        throw std::runtime_error( call->getRowCol() + " Unknown name to call: " + name);
     }
     std::vector<Value> call_args;
 
@@ -744,7 +738,7 @@ void CompilerVisitor::visit(tree::Return* ret)
     try {
     if ( is_in_inlined_function )
     {
-        throw std::runtime_error(getRowCol(ret) + " In Inlined Function can't be a return statement");
+        throw std::runtime_error(ret->getRowCol() + " In Inlined Function can't be a return statement");
     }
 
     auto name = fileCtx->realFunction().getName();
@@ -753,12 +747,12 @@ void CompilerVisitor::visit(tree::Return* ret)
 
     if ( funcDecl.ret.has_value() )
     {
-        if ( ret->expr == nullptr ) throw std::runtime_error( getRowCol(ret) + " In function that returns value, return statement exists without returning expression");
+        if ( ret->expr == nullptr ) throw std::runtime_error( ret->getRowCol() + " In function that returns value, return statement exists without returning expression");
         auto retval = funcDecl.ret.value();
         ret->expr->accept(this);
         auto expr = getTopOperand();
         try { codeGen->genAssign( retval ,expr ); }
-        catch ( std::exception& e ) { throw std::runtime_error(getRowCol(ret) + " " + e.what()); }
+        catch ( std::exception& e ) { throw std::runtime_error(ret->getRowCol() + " " + e.what()); }
     }
     else
     {
