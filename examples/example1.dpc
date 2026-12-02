@@ -70,7 +70,7 @@ def listwrap()
     let n : string[] = {"a","b","c","d"}
     std:print/score(list(n)) #chat -> 5
     n = {"x"}
-    let chc : string = goog()[0]
+    let chc : string = main:goog()[0]
     std:print/score(list(n)) #chat -> 0
 
 }

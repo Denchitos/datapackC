@@ -46,12 +46,12 @@ class FilesASTBuilder : public EmptyVisitor
 
     auto makeAST(std::string&& text,const fs::path& path)
     {
-        std::cout<<"LEXING... "<<fs::relative(path).generic_string()<<"\n";
+        std::cout<<"\tLexing... "<<fs::relative(path).generic_string()<<"\n";
 
         lexer->setText(std::move(text));
         auto tokens = lexer->lex();
 
-        std::cout<<"PARSING... "<<fs::relative(path).generic_string()<<"\n";
+        std::cout<<"\tParsing... "<<fs::relative(path).generic_string()<<"\n";
 
         parser->setCurrentFile(path);
         parser->setTokens(std::move(tokens));

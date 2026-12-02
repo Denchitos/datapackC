@@ -183,7 +183,6 @@ void CallTreeBuilder::memAccessCall(tree::Call* call,Type& current_type,size_t& 
     i++;
     if ( current_type == Type::auto_t )
     {
-        std::cout<<"THIS SITUATION "<<call->getRowCol()<<"\n";
         current_type = countType( call );
     }
     else if ( current_type.isList() )
@@ -241,15 +240,12 @@ void CallTreeBuilder::visit(tree::Call* call)
 
     bool is_inlined = false;
 
-    std::cout<<"Checking Name: "<<name<<"\n";
-
     if ( !name.contains(":") && !fileCtx->hasInlined(name) && !fileCtx->hasFunc(name) )
     {
         found = false;
         auto nmsp = currentNamespace;
         while ( true )
         {
-            std::cout<<"\tChecking Name: "<<nmsp.toMinecraftPath() + name<<"\n";
             if ( fileCtx->hasInlined( nmsp.toMinecraftPath() + name ) ){
                 is_inlined = true;
                 found = true;
@@ -287,12 +283,6 @@ void CallTreeBuilder::visit(tree::Call* call)
             found = false;
         }
     }
-    
-    if ( found )
-    {
-        std::cout<<"Found!\n";
-    }
-
     if ( !found )
     {
         throw std::runtime_error( call->getRowCol() + " Unknown name to call: " + name);

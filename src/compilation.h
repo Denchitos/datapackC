@@ -182,8 +182,8 @@ public:
     {
         if ( !load_file.has_value() )
         {
-            load_file = {currentNamespace,"load"};
-        }  
+            load_file = {currentDefinedNamespace,"load"};
+        }
         load_file->println(line);
 
     }
@@ -192,7 +192,7 @@ public:
     {
         if ( !tick_file.has_value() )
         {
-            tick_file = {currentNamespace,"tick"};
+            tick_file = {currentDefinedNamespace,"tick"};
         }
         tick_file->println(line);
     }

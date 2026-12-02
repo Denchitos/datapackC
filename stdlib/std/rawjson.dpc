@@ -2,7 +2,6 @@ namespace std
 
 storage rawjson
 {
-    objective alpha
     let arg : nbt[]
 
     storage colored
@@ -13,7 +12,6 @@ storage rawjson
 
     def static new() -> std:rawjson
     {
-        @s.alpha = 15
         return { { } }
     }
 

@@ -18,6 +18,7 @@
 #include"tree/call.h"
 #include"tree/return.h"
 #include"types.h"
+#include"resolve_name.h"
 
 CompilerVisitor::CompilerVisitor(std::shared_ptr<FileCompilationContext> ctx,std::shared_ptr<ExprCodeGen> codeG) : fileCtx(ctx),codeGen(codeG)
 {
@@ -124,8 +125,6 @@ void CompilerVisitor::visit(tree::VarDecl* vardecl)
 void CompilerVisitor::visit(tree::StorageDecl* storage_decl)
 {
     auto& ast = storage_decl->ast;
-    if ( ast->functions.empty() ) return;
-
     current_storage.push(&(fileCtx->getStorageDecl(fileCtx->currentNamespace.toMinecraftPath()+storage_decl->getName())));
 
     fileCtx->currentNamespace.push( storage_decl->getName() );
@@ -133,6 +132,11 @@ void CompilerVisitor::visit(tree::StorageDecl* storage_decl)
     for ( auto & method : storage_decl->ast->functions )
     {
         method->accept(this);
+    }
+
+    for ( auto & method : storage_decl->ast->objectives )
+    {
+                method->accept(this);
     }
 
     for ( auto & method : storage_decl->ast->storages )
@@ -399,7 +403,6 @@ void CompilerVisitor::visit(tree::TextLiteral* lit)
 
 void CompilerVisitor::visit(tree::BinaryOperator* binop)
 {
-    //std::cout<<"BINOP\n";
     binop->left->accept(this);
     binop->right->accept(this);
 
@@ -431,8 +434,12 @@ void CompilerVisitor::visit(tree::UnaryOperator* unop)
 
 void CompilerVisitor::visit(tree::Objective* obj)
 {
+    auto name = obj->name;
+
+    resolveName(fileCtx.get(),name,FileCompilationContext::hasObjective);
+
     try {
-        fileCtx->printToLoad("scoreboard objectives add "+ fileCtx->getObjective(obj->name) + " dummy");
+        fileCtx->printToLoad("scoreboard objectives add "+ fileCtx->getObjective(name) + " dummy");
     }
     catch(std::exception& e)
     {

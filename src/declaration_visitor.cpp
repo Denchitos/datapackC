@@ -11,8 +11,6 @@ void ForwardStorageDeclaration::visit(tree::StorageDecl* storage_decl)
 
     if ( !fileCtx->registerType(fileCtx->currentNamespace.toMinecraftPath()+storage_decl->getName()) )
         throw std::runtime_error(storage_decl->getRowCol()+" Redefinition of type: '" + storage_decl->getName() + "' on line: " + storage_decl->getName() + " in row: " + storage_decl->getName() + " this type name is declared yet");
-    
-    std::cout<<"storage declared: "<<fileCtx->currentNamespace.toMinecraftPath()<<storage_decl->getName()<<"\n";
 
     fileCtx->currentNamespace.push(storage_decl->getName());
 

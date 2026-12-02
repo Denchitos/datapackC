@@ -377,6 +377,10 @@ private:
         {
             node->accept(visitor);
         }
+        for ( auto& node : file.ast->objectives )
+        {
+            node->accept(visitor);
+        }
 
     }
 
@@ -400,7 +404,15 @@ private:
         
         bool result = true;
 
-        for ( auto& file : compiler->compiled_functions )
+        std::vector<Function> compiled_functions = std::move(compiler->compiled_functions);
+
+        if ( ctx->hasLoadFile() ){
+            compiled_functions.emplace_back(ctx->getLoadFile());
+        }
+        if ( ctx->hasTickFile() ){
+            compiled_functions.emplace_back(ctx->getTickFile());
+        }
+        for ( auto& file : compiled_functions )
         {
             fs::path file_path(settings.target / "data" / file.toPath());
 
@@ -526,7 +538,7 @@ public:
             for ( auto & line : object.func.text )
             {
                 real_file<<line<<"\n";
-            } 
+            }
         }
     }
 

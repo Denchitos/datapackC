@@ -106,7 +106,6 @@ tree::NodePtr Parser::parseImport()
 
     bool std = false;
     if ( match(Token::At) ){
-        std::cout<<"[IMPORT FROM STDLIB]\n";
         std=true;
     }
     auto i = current()-1;
@@ -122,7 +121,6 @@ tree::NodePtr Parser::parseImport()
     fs::path specified_file = parent/str_path;
 
     specified_file = specified_file.lexically_normal();
-    std::cout<<"[NEW IMPORT] "<<specified_file<<"\n";
 
     if ( !specified_file.has_extension() ) specified_file.replace_extension("dpc");
 
