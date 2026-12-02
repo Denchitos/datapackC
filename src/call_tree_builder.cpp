@@ -77,19 +77,28 @@ void CallTreeBuilder::visit(tree::VarDecl* varDecl)
 {
     auto& name = varDecl->var_name;
     auto& type_name = varDecl->type;
-    
-    if ( type_name != "auto" )
-    {
+
+    if (type_name != "auto")
         resolveName(fileCtx.get(),currentNamespace,type_name,FileCompilationContext::hasType);
+
+    /// Случай когда мы в аргументах функции.
+    if ( type_name != "auto"  && varDecl->expr == nullptr )
+    {
         vars.top()[name] = fileCtx->strToType(type_name);
         vars.top()[name].list_depth = varDecl->list_depth;
         return;
     }
-    
-    if ( varDecl->expr == nullptr ) throw std::runtime_error(varDecl->getRowCol()+" Expected an expression after varaible declaration in scope");
-    
+    else if ( type_name == "auto" && varDecl->expr == nullptr )
+    {
+        throw std::runtime_error(varDecl->getRowCol() + " Expected an initializer in variable declaration with type");
+    }
+
+    /// в Scope
+    auto init_type = countType(varDecl->expr.get());
+    Type t;
     try{
-        auto t = typeInferrence(countType(varDecl->expr.get()));
+        if ( type_name == "auto" ) t = typeInferrence(init_type);
+        else t = fileCtx->strToType(type_name);
         vars.top()[name] = t;
         varDecl->type = fileCtx->typeToStr( t );
         vars.top()[name].list_depth = varDecl->list_depth;
@@ -174,6 +183,7 @@ void CallTreeBuilder::memAccessCall(tree::Call* call,Type& current_type,size_t& 
     i++;
     if ( current_type == Type::auto_t )
     {
+        std::cout<<"THIS SITUATION "<<call->getRowCol()<<"\n";
         current_type = countType( call );
     }
     else if ( current_type.isList() )
